@@ -2,7 +2,7 @@
 #define PATTERN_FILTERS
 
 #include <opencv2/opencv.hpp>
-#include <opencv2/features2d/features2d.hpp>
+#include <opencv2/imgproc.hpp>
 #include <iostream>
 
 cv::Mat getStartRegion(const cv::Mat &src)

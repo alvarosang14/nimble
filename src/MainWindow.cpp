@@ -7,6 +7,7 @@
 #include <QMenu>
 //Dialog that allow users to select files or directories
 #include <QFileDialog>
+#include <QStandardPaths>
 //Modal dialog for informing the user or for asking the user a question and receiving an answer
 #include <QMessageBox>
 
@@ -552,8 +553,9 @@ void MainWindow::createRecordingInfoTab(const QString &title)
     recordingLayout->addWidget(workspaceLabel, 13, 0, 1, 1);
     recordingLayout->addWidget(m_workspaceLine, 14, 0, 1, 2);
 
-    //Application's current directory
-    m_recordingLocation = QDir::current();
+    //Default recording directory: Documents/Nimble (the install folder is read-only)
+    m_recordingLocation = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Nimble");
+    m_recordingLocation.mkpath(".");
 
     //Edit a single line of plain text (Recording Location)
     m_recordingLocationLine->setText(m_recordingLocation.absolutePath());

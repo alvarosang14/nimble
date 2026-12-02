@@ -1,8 +1,17 @@
-build
-debug
-external
-release
+# build outputs
+build/
+dist/
+out/
+CMakeUserPresets.json
 tmp
 
-*.stash
+# heavy third-party installers (not versioned, see installer/redist/README.md)
+installer/redist/*.exe
+installer/dev-sdk/*
+!installer/dev-sdk/README.md
+
+# old layout / local links
+dependencias
+external
 nimble-qt*
+*.stash
