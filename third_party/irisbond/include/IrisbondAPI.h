@@ -20,7 +20,6 @@
 #endif
 
 #include "defines.h"
-#include <stdint.h>
 
 extern "C" {
     namespace IrisbondAPI
@@ -395,6 +394,15 @@ extern "C" {
         API void setLicense(const char* license);
         
         //@}
+
+
+
+
+
+
+
+
+
     }
 }
 #endif //IRISBONDAPI_H

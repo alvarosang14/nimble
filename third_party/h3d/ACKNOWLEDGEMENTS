@@ -1,0 +1,62 @@
+---- Compiled for vs2017 ----
+This file lists the libraries and licenses that can be potentially used when
+using H3DAPI in order to provide additional features. The libraries listed are
+the ones provided as a convenience from SenseGraphics to users of H3DAPI as well
+as a few common libraries used, such as PhysX.
+All compiled releases from SenseGraphics use the first license listed below for
+each external library unless otherwise stated. Of course only the license of those
+libraries which are compiled into the binary apply.
+
+------------------------------------------------------------------
+LGPL
+For all libraries below with "or later version" the latest version of
+the provided lgpl licenses in the list below this sentence is used.
+ExternalLicenses/LICENSE-lgpl-2.0
+ExternalLicenses/LICENSE-lgpl-2.1
+ExternalLicenses/LICENSE-lgpl-3.0
+------------------------------------------------------------------
+audiofile       LGPL, v2.1 or later version.
+fparser         LGPL, v3
+OpenAL library  LGPL, v2.0 or later version. 
+pthread         LGPL, v2.0 or later version. 
+SofaHelper      LGPL, v2.1 or later version. 
+SpiderMonkey    LGPL, v2.1 or MPL 1.1 or GPL2.0.
+teem            Simple Library Usage License( modified LGPL, v2.1)
+                See ExternalLicenses/LICENSE-teem
+vld             LGPL, v2.1 or later version. 
+wxWidgets       wxWindows Library License, v3.1 or later(Modified LGPL, free to distribute binaries in any way)
+                See ExternalLicenses/LICENSE-wxwidgets
+          
+------------------------------------------------------------------
+BSD type
+------------------------------------------------------------------
+bzip2           See ExternalLicenses/LICENSE-bzip2
+dcmtk           See ExternalLicenses/LICENSE-dcmtk
+FreeType        Freetype License. See ExternalLicenses/LICENSE-freetype
+glew            Modified BSD License and the Mesa 3-D License (MIT License) and the Khronos License (MIT License).
+                See ExternalLicenses/LICENSE-glew
+libogg          See ExternalLicenses/LICENSE-ogg
+libvorbis       See ExternalLicenses/LICENSE-vorbis
+ODE             BSD type or LGPL, v2.1
+                See ExternalLicenses/LICENSE-ode-bsd
+
+------------------------------------------------------------------
+Other licenses
+------------------------------------------------------------------
+bullet          See ExternalLicenses/LICENSE-bullet (zlib)
+curl            See ExternalLicenses/LICENSE-curl
+freeglut        See ExternalLicenses/LICENSE-freeglut (MIT)
+FreeImage       See ExternalLicenses/LICENSE-freeimage
+ftgl            See ExternalLicenses/LICENSE-ftgl
+hacd            See ExternalLicenses/LICENSE-hacd
+openexr         See ExternalLicenses/LICENSE-openexr
+xerces-c        See ExternalLicenses/LICENSE-xerces (Apache 2.0)
+zlib            See ExternalLicenses/LICENSE-zlib (zlib)
+boost           See ExternalLicenses/LICENSE-boost
+
+-------------------------------------------------------------------
+Non-open source licenses
+-------------------------------------------------------------------
+PhysX3             See ExternalLicenses/LICENSE-PhysX3
+3D connexion SDK.  See ExternalLicenses/LICENSE-3dxware
+NVIDIA cg toolkit  See ExternalLicenses/LICENSE-cg
