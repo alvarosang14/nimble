@@ -1,138 +1,83 @@
 cmake_minimum_required(VERSION 3.21)
-
 project(Nimble VERSION 1.0.0 LANGUAGES C CXX)
 
-if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "Nimble only builds on Windows x64 with MSVC (the H3D and Irisbond SDKs are MSVC x64 DLLs).")
+if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Nimble solo compila en Windows x64 con MSVC (los SDKs H3D e Irisbond son DLLs MSVC x64).")
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
-
-# HAPI/H3DUtil are prebuilt Release DLLs with the dynamic CRT (/MD).
-# A Debug build (/MDd) would mix CRTs and crash, so we always use the release runtime.
+# Las DLLs de H3D usan el CRT dinámico de Release (/MD): usar siempre ese.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
 
-option(NIMBLE_CONSOLE "Show a console window with the application log (std::cout)" OFF)
+option(NIMBLE_CONSOLE "Ventana de consola con los logs (std::cout)" OFF)
 
-# -----------------------------------------------------------------------------
-# Open-source dependencies (Conan, linked statically into the .exe)
-# -----------------------------------------------------------------------------
+# --- Dependencias ------------------------------------------------------------
+# Qt: precompilado en C:\Qt (DLLs). OpenCV y yaml-cpp: Conan, estáticos.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets Network)
-# AUTOMOC detects the Qt version through these variables; Conan's CMakeDeps may not set them.
-if(NOT DEFINED Qt6Core_VERSION_MAJOR)
-    set(Qt6Core_VERSION_MAJOR 6)
-    string(REGEX MATCH "^6\\.([0-9]+)" _qtv "${Qt6_VERSION}")
-    set(Qt6Core_VERSION_MINOR "${CMAKE_MATCH_1}")
-endif()
 find_package(OpenCV REQUIRED)
 find_package(yaml-cpp REQUIRED)
-if(TARGET opencv_imgcodecs)
-    set(NIMBLE_OPENCV_LIBS opencv_core opencv_imgproc opencv_imgcodecs)
-else()
-    set(NIMBLE_OPENCV_LIBS ${OpenCV_LIBS})
-endif()
 
-# -----------------------------------------------------------------------------
-# Proprietary SDKs that only exist as DLLs (vendored in third_party/)
-# -----------------------------------------------------------------------------
+# SDKs propietarios (solo existen como DLL): third_party/
 set(TP "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
 
-function(nimble_import_dll name implib dll)
-    add_library(${name} SHARED IMPORTED GLOBAL)
-    set_target_properties(${name} PROPERTIES
-        IMPORTED_IMPLIB   "${implib}"
-        IMPORTED_LOCATION "${dll}")
+function(import_dll name lib dll)
+    add_library(${name} SHARED IMPORTED)
+    set_target_properties(${name} PROPERTIES IMPORTED_IMPLIB "${lib}" IMPORTED_LOCATION "${dll}")
 endfunction()
 
-nimble_import_dll(h3d::hapi    "${TP}/h3d/lib/HAPI_vc16.lib"    "${TP}/h3d/bin/HAPI_vc16.dll")
-nimble_import_dll(h3d::h3dutil "${TP}/h3d/lib/H3DUtil_vc16.lib" "${TP}/h3d/bin/H3DUtil_vc16.dll")
-nimble_import_dll(h3d::pthread "${TP}/h3d/lib/pthreadVC2.lib"   "${TP}/h3d/bin/pthreadVC2.dll")
-target_include_directories(h3d::hapi INTERFACE "${TP}/h3d/include" "${TP}/h3d/include/pthread")
-target_link_libraries(h3d::hapi INTERFACE h3d::h3dutil h3d::pthread opengl32 glu32)
-target_compile_definitions(h3d::hapi INTERFACE
-    _HAS_AUTO_PTR_ETC=1      # H3D headers still use std::auto_ptr
-    HAVE_STRUCT_TIMESPEC)    # avoid redefining timespec (UCRT already has it)
+import_dll(hapi     "${TP}/h3d/lib/HAPI_vc16.lib"    "${TP}/h3d/bin/HAPI_vc16.dll")
+import_dll(h3dutil  "${TP}/h3d/lib/H3DUtil_vc16.lib" "${TP}/h3d/bin/H3DUtil_vc16.dll")
+import_dll(pthread  "${TP}/h3d/lib/pthreadVC2.lib"   "${TP}/h3d/bin/pthreadVC2.dll")
+import_dll(irisbond "${TP}/irisbond/lib/IrisbondHiruAPI.lib" "${TP}/irisbond/bin/IrisbondHiruAPI.dll")
 
-nimble_import_dll(irisbond::hiru "${TP}/irisbond/lib/IrisbondHiruAPI.lib" "${TP}/irisbond/bin/IrisbondHiruAPI.dll")
-target_include_directories(irisbond::hiru INTERFACE "${TP}/irisbond/include")
+# Todas las DLLs que tienen que ir junto a Nimble.exe
+file(GLOB SDK_DLLS "${TP}/h3d/bin/*.dll" "${TP}/irisbond/bin/*.dll")
 
-# Every DLL that has to sit next to nimble.exe (direct + transitive deps of the SDKs)
-file(GLOB NIMBLE_RUNTIME_DLLS "${TP}/h3d/bin/*.dll" "${TP}/irisbond/bin/*.dll")
-
-# -----------------------------------------------------------------------------
-# Executable
-# -----------------------------------------------------------------------------
-file(GLOB NIMBLE_SOURCES CONFIGURE_DEPENDS "src/*.cpp" "src/*.c")
-file(GLOB NIMBLE_HEADERS CONFIGURE_DEPENDS "inc/*.h")   # listed so AUTOMOC sees Q_OBJECT headers
-
-add_executable(nimble ${NIMBLE_SOURCES} ${NIMBLE_HEADERS} resources/nimble.rc)
-set_target_properties(nimble PROPERTIES OUTPUT_NAME "Nimble")
+# --- Ejecutable --------------------------------------------------------------
+file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.c inc/*.h)   # .h para que AUTOMOC vea Q_OBJECT
+add_executable(nimble ${SOURCES} resources/nimble.rc)
+set_target_properties(nimble PROPERTIES OUTPUT_NAME Nimble)
 if(NOT NIMBLE_CONSOLE)
-    set_target_properties(nimble PROPERTIES WIN32_EXECUTABLE ON)
-    if(TARGET Qt6::EntryPointPrivate)
-        target_link_libraries(nimble PRIVATE Qt6::EntryPointPrivate)
-    elseif(TARGET Qt6::EntryPoint)
-        target_link_libraries(nimble PRIVATE Qt6::EntryPoint)
-    else()
-        # Conan's Qt may not expose the WinMain shim: keep main() as entry point.
-        target_link_options(nimble PRIVATE "/ENTRY:mainCRTStartup")
-    endif()
+    set_target_properties(nimble PROPERTIES WIN32_EXECUTABLE ON)   # sin consola
 endif()
 
-target_include_directories(nimble PRIVATE inc)
+target_include_directories(nimble PRIVATE
+    inc "${TP}/h3d/include" "${TP}/h3d/include/pthread" "${TP}/irisbond/include")
+
 target_compile_definitions(nimble PRIVATE
     WIN32 NOMINMAX _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS
-    YAML_CPP_STATIC_DEFINE)
-target_compile_options(nimble PRIVATE /utf-8 /MP /bigobj)
+    YAML_CPP_STATIC_DEFINE
+    _HAS_AUTO_PTR_ETC=1     # las cabeceras de H3D usan std::auto_ptr
+    HAVE_STRUCT_TIMESPEC)   # pthread: no redefinir timespec
+
+# /FIWindows.h: varias cabeceras hacen "using namespace std;" y el 'byte' de
+# Windows chocaría con std::byte si <Windows.h> se incluye después.
+target_compile_options(nimble PRIVATE /utf-8 /MP /bigobj /FIWindows.h)
 
 target_link_libraries(nimble PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Network
-    ${NIMBLE_OPENCV_LIBS}
+    opencv_core opencv_imgproc opencv_imgcodecs
     yaml-cpp::yaml-cpp
-    h3d::hapi
-    irisbond::hiru)
+    hapi h3dutil pthread opengl32 glu32
+    irisbond)
 
-# Static Qt: the platform (and style) plugins have to be linked and imported.
-if(TARGET Qt6::QWindowsIntegrationPlugin)
-    target_link_libraries(nimble PRIVATE Qt6::QWindowsIntegrationPlugin)
-    target_compile_definitions(nimble PRIVATE NIMBLE_QT_STATIC)
-    if(TARGET Qt6::QModernWindowsStylePlugin)
-        target_link_libraries(nimble PRIVATE Qt6::QModernWindowsStylePlugin)
-        target_compile_definitions(nimble PRIVATE NIMBLE_QT_STYLE_PLUGIN=QModernWindowsStylePlugin)
-    endif()
-    set(NIMBLE_QT_IS_STATIC ON)
-else()
-    set(NIMBLE_QT_IS_STATIC OFF)
-endif()
-message(STATUS "Nimble: static Qt = ${NIMBLE_QT_IS_STATIC}")
-
-# Make the build folder directly runnable (F5 in Visual Studio / VS Code)
+# Para poder ejecutar desde build\Release (F5 en Visual Studio)
 add_custom_command(TARGET nimble POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NIMBLE_RUNTIME_DLLS} "$<TARGET_FILE_DIR:nimble>"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/patterns" "$<TARGET_FILE_DIR:nimble>/patterns"
-    COMMENT "Copying SDK DLLs and patterns next to Nimble.exe")
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SDK_DLLS} $<TARGET_FILE_DIR:nimble>
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/patterns $<TARGET_FILE_DIR:nimble>/patterns)
 
-# -----------------------------------------------------------------------------
-# Install = the folder that the installer packages (cmake --install → dist/)
-# -----------------------------------------------------------------------------
+# --- Install: lo que empaqueta el instalador (build\dist) --------------------
 install(TARGETS nimble RUNTIME DESTINATION .)
-install(FILES ${NIMBLE_RUNTIME_DLLS} DESTINATION .)
+install(FILES ${SDK_DLLS} resources/nimbleLogo.ico DESTINATION .)
 install(DIRECTORY patterns/ DESTINATION patterns)
-install(FILES resources/nimbleLogo.ico DESTINATION .)
 
-# MSVC runtime copied app-local (msvcp140, vcruntime140(_1), concrt140, vcomp140)
+# Runtime de MSVC junto al exe (vcomp140.dll lo necesita FreeImage.dll)
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
-set(CMAKE_INSTALL_OPENMP_LIBRARIES TRUE)   # vcomp140.dll, needed by FreeImage.dll
+set(CMAKE_INSTALL_OPENMP_LIBRARIES TRUE)
 include(InstallRequiredSystemLibraries)
 
-if(NOT NIMBLE_QT_IS_STATIC)
-    # Shared Qt fallback: let windeployqt copy Qt DLLs and plugins.
-    find_program(WINDEPLOYQT windeployqt HINTS "${Qt6_DIR}/../../../bin" "${QT_HOST_PATH}/bin")
-    if(WINDEPLOYQT)
-        install(CODE "execute_process(COMMAND \"${WINDEPLOYQT}\" --release --no-translations --no-system-d3d-compiler \"\${CMAKE_INSTALL_PREFIX}/Nimble.exe\")")
-    else()
-        message(WARNING "Qt is shared but windeployqt was not found: Qt DLLs will not be installed.")
-    endif()
-endif()
+# DLLs y plugins de Qt
+find_program(WINDEPLOYQT windeployqt HINTS "${Qt6_DIR}/../../../bin" REQUIRED)
+install(CODE "execute_process(COMMAND \"${WINDEPLOYQT}\" --release --no-translations --no-system-d3d-compiler \"\${CMAKE_INSTALL_PREFIX}/Nimble.exe\")")

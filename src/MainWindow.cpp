@@ -1505,14 +1505,15 @@ void MainWindow::scoreRecording()
             std::vector<double> squareY(m_GazeTrace.size());
 
             //Variables
-            double totalXY;
-            double totalX;
-            double totalY;
-            double totalSquareX;
-            double totalSquareY;
+            double totalXY = 0;
+            double totalX = 0;
+            double totalY = 0;
+            double totalSquareX = 0;
+            double totalSquareY = 0;
             double totalX_totalX;
             double totalY_totalY;
-            int n = m_trace.size();
+            // Only the points present in both traces are summed below.
+            int n = static_cast<int>(std::min(m_trace.size(), m_GazeTrace.size()));
 
             for(int i = 0; i < m_trace.size() && i < m_GazeTrace.size(); i++)
             {

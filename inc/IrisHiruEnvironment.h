@@ -5,6 +5,7 @@
 #ifndef IRISHIRUENVIRONMENT_H
 #define IRISHIRUENVIRONMENT_H
 
+#include <cstdint>   // IrisbondAPI.h uses uint32_t without including it
 #include "IrisbondAPI.h"
 #include <QWidget>
 #include <Windows.h>
