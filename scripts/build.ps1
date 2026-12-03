@@ -1,103 +1,145 @@
 <#
 .SYNOPSIS
-  Builds Nimble (Windows x64, MSVC) and optionally the single NimbleSetup.exe installer.
-
-.DESCRIPTION
-  1. conan install  -> Qt 6, OpenCV and yaml-cpp built as STATIC .lib (first run: ~1 h, then cached)
-  2. cmake configure + build (Release)
-  3. cmake --install -> dist\  (Nimble.exe + SDK DLLs + MSVC runtime + patterns)  <- runnable as-is
-  4. (-Installer) Inno Setup -> out\NimbleSetup-<version>.exe
-
-  Requirements: Visual Studio 2022 (Desktop C++), CMake >= 3.21, Python + Conan 2
-  (pip install conan), Inno Setup 6 only for -Installer.
-
+  Builds Nimble (Windows x64, MSVC) and optionally the NimbleSetup.exe installer.
 .EXAMPLE
-  .\scripts\build.ps1               # build + dist\
-  .\scripts\build.ps1 -Installer    # build + dist\ + out\NimbleSetup-1.0.0.exe
-  .\scripts\build.ps1 -Run          # build and launch dist\Nimble.exe
+  .\scripts\build.ps1 -Setup        # install dev dependencies + Qt (once)
+  .\scripts\build.ps1               # build -> build\dist\Nimble.exe
+  .\scripts\build.ps1 -Installer    # also -> build\out\NimbleSetup-<ver>.exe
+  .\scripts\build.ps1 -Clean -Run   # delete build\, rebuild and launch Nimble
+  Everything generated goes to build\ (CMake files, dist\, out\).
 #>
 param(
+    [switch]$Setup,
     [switch]$Installer,
     [switch]$Run,
-    [switch]$Console,           # build Nimble with a console window (shows std::cout log)
     [switch]$Clean,
-    [string]$Version = "1.0.0"
+    [switch]$Console,
+    [string]$Version = "1.0.0",
+    [string]$QtVersion = "6.8.3",
+    [string]$QtRoot = $(if ($env:QT_ROOT) { $env:QT_ROOT } else { "C:\Qt" })
 )
-
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-Set-Location $Root
 
-function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
-function Need($cmd, $hint) {
-    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' not found. $hint" }
+function Assert-ExitCode($what) {
+    if ($LASTEXITCODE) { throw "$what failed (exit code $LASTEXITCODE)" }
 }
 
-if ($Root.StartsWith("\\")) {
-    throw "The repo is on a network/WSL path ($Root). Clone it on a Windows drive (e.g. C:\src\nimble): MSVC and Qt do not build from \\wsl$ paths."
+function Update-SessionPath {
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
+                [Environment]::GetEnvironmentVariable("Path", "User")
 }
 
-Need conan "Install it with: pip install conan"
-Need cmake "Install CMake or use the one from Visual Studio (Developer PowerShell)."
-
-# Qt has very deep paths: warn if Windows long paths are disabled
-$lp = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -ErrorAction SilentlyContinue
-if (-not $lp -or $lp.LongPathsEnabled -ne 1) {
-    Write-Warning "Windows long paths are disabled. If the Qt build fails with 'path too long', run as admin:`n  New-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force"
+function Install-Qt {
+    # Official prebuilt Qt (shared DLLs), downloaded with aqtinstall:
+    # https://github.com/miurahr/aqtinstall  -  Qt itself: https://www.qt.io/download-open-source
+    $ErrorActionPreference = "Continue"
+    py -m pip install --upgrade aqtinstall
+    Assert-ExitCode "pip install aqtinstall"
+    Push-Location $env:TEMP   # aqt writes aqtinstall.log in the current folder
+    py -m aqt install-qt windows desktop $QtVersion win64_msvc2022_64 -O $QtRoot
+    $code = $LASTEXITCODE
+    Pop-Location
+    if ($code) { throw "aqt install-qt failed (exit code $code)" }
 }
 
-if ($Clean) {
-    Step "Cleaning build\ dist\ out\"
-    Remove-Item -Recurse -Force build, dist, out -ErrorAction SilentlyContinue
+function Install-DevDependencies {
+    $ErrorActionPreference = "Continue"
+    $flags = "-e", "--source", "winget", "--accept-source-agreements",
+             "--accept-package-agreements", "--disable-interactivity"
+
+    winget install --id Microsoft.VisualStudio.2022.BuildTools @flags --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+    winget install --id Kitware.CMake @flags
+    winget install --id Python.Python.3.11 @flags
+    winget install --id JRSoftware.InnoSetup @flags
+
+    Update-SessionPath
+    py -m pip install --upgrade conan
+    Assert-ExitCode "pip install conan"
+    Install-Qt
+    Write-Host "`nDev dependencies installed (Qt in $QtRoot\$QtVersion). Open a NEW terminal before building." -ForegroundColor Green
 }
 
-Step "Conan profile"
-conan profile path default *> $null
-if ($LASTEXITCODE -ne 0) { conan profile detect --force }
-
-Step "Conan: dependencies as static libraries (first time takes a while)"
-conan install . --build=missing `
-    -s build_type=Release `
-    -s compiler.cppstd=17 `
-    -s compiler.runtime=dynamic
-if ($LASTEXITCODE -ne 0) { throw "conan install failed" }
-
-Step "CMake configure"
-$consoleFlag = if ($Console) { "ON" } else { "OFF" }
-cmake --preset conan-default -DNIMBLE_CONSOLE=$consoleFlag
-if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
-
-Step "CMake build (Release)"
-cmake --build --preset conan-release
-if ($LASTEXITCODE -ne 0) { throw "build failed" }
-
-Step "Install to dist\"
-Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue
-cmake --install build --config Release --prefix dist
-if ($LASTEXITCODE -ne 0) { throw "cmake --install failed" }
-Write-Host "dist\Nimble.exe ready." -ForegroundColor Green
-
-if ($Installer) {
-    Step "Installer (Inno Setup)"
-    $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
-    if (-not $iscc) {
-        $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-                  "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
-                  "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+function Find-Qt {
+    $dir = Join-Path $QtRoot "$QtVersion\msvc2022_64"
+    if (-not (Test-Path "$dir\lib\cmake\Qt6\Qt6Config.cmake")) {
+        throw "Qt $QtVersion (msvc2022_64) not found in $QtRoot. Run: .\scripts\build.ps1 -Setup  (or -QtRoot <folder>)"
     }
-    if (-not $iscc) { throw "Inno Setup 6 not found. Install it with: winget install JRSoftware.InnoSetup" }
-
-    $redist = Join-Path $Root "installer\redist"
-    $required = "VC_redist.x64.exe", "Irisbond Hiru Setup 1.0.5_en.exe", "Irisbond Setup 1.0.1_en.exe", "Touch_Device_Driver_2023.10.11.exe"
-    $missing = $required | Where-Object { -not (Test-Path (Join-Path $redist $_)) }
-    if ($missing) { throw "Missing sub-installers in installer\redist\: $($missing -join ', ') (see installer\redist\README.md)" }
-
-    & $iscc "/DAppVersion=$Version" "/DDistDir=$Root\dist" "installer\nimble.iss"
-    if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
-    Write-Host "Installer: out\NimbleSetup-$Version.exe" -ForegroundColor Green
+    return $dir
 }
 
-if ($Run) {
-    Step "Launching Nimble"
-    Start-Process -FilePath "$Root\dist\Nimble.exe" -WorkingDirectory "$Root\dist"
+function Remove-BuildOutputs {
+    Remove-Item -Recurse -Force build -ErrorAction SilentlyContinue
 }
+
+function Invoke-Conan {
+    # Native tools write progress to stderr; with "Stop" PS 5.1 would abort on it.
+    # Failures are detected through exit codes (Assert-ExitCode) instead.
+    $ErrorActionPreference = "Continue"
+    conan profile path default *> $null
+    if ($LASTEXITCODE) {
+        conan profile detect --force
+        Assert-ExitCode "conan profile detect"
+    }
+    conan install . --build=missing -s build_type=Release -s compiler.cppstd=17 -s compiler.runtime=dynamic
+    Assert-ExitCode "conan install"
+}
+
+function Invoke-CMake {
+    # Native tools write progress to stderr; with "Stop" PS 5.1 would abort on it.
+    # Failures are detected through exit codes (Assert-ExitCode) instead.
+    $ErrorActionPreference = "Continue"
+    $qt = Find-Qt
+    $console = if ($Console) { "ON" } else { "OFF" }
+    cmake -S . -B build "-DCMAKE_TOOLCHAIN_FILE=build/generators/conan_toolchain.cmake" `
+          "-DCMAKE_PREFIX_PATH=$($qt -replace '\\','/')" "-DNIMBLE_CONSOLE=$console"
+    Assert-ExitCode "cmake configure"
+    cmake --build build --config Release
+    Assert-ExitCode "cmake build"
+    Remove-Item -Recurse -Force build\dist -ErrorAction SilentlyContinue
+    cmake --install build --config Release --prefix build\dist
+    Assert-ExitCode "cmake install"
+}
+
+function Find-ISCC {
+    $iscc = @((Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source,
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+            Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if (-not $iscc) { throw "Inno Setup 6 not found. Run: .\scripts\build.ps1 -Setup" }
+    return $iscc
+}
+
+function Assert-Redistributables {
+    $missing = "VC_redist.x64.exe", "Irisbond Hiru Setup 1.0.5_en.exe",
+               "Irisbond Setup 1.0.1_en.exe", "Touch_Device_Driver_2023.10.11.exe" |
+               Where-Object { -not (Test-Path "installer\$_") }
+    if ($missing) { throw "Missing in installer\: $($missing -join ', ')" }
+}
+
+function New-Installer {
+    # Native tools write progress to stderr; with "Stop" PS 5.1 would abort on it.
+    # Failures are detected through exit codes (Assert-ExitCode) instead.
+    $ErrorActionPreference = "Continue"
+    $iscc = Find-ISCC
+    Assert-Redistributables
+    & $iscc "/DAppVersion=$Version" "/DDistDir=$Root\build\dist" "installer\nimble.iss"
+    Assert-ExitCode "ISCC"
+    Write-Host "Installer: build\out\NimbleSetup-$Version.exe" -ForegroundColor Green
+}
+
+function Start-Nimble {
+    Start-Process -FilePath "build\dist\Nimble.exe" -WorkingDirectory "build\dist"
+}
+
+function Main {
+    Set-Location $Root
+    if ($Setup)     { Install-DevDependencies; return }
+    if ($Clean)     { Remove-BuildOutputs }
+    Invoke-Conan
+    Invoke-CMake
+    if ($Installer) { New-Installer }
+    if ($Run)       { Start-Nimble }
+}
+
+Main

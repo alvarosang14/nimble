@@ -1,17 +1,12 @@
-# build outputs
+# everything generated (CMake, build\dist, build\out)
 build/
-dist/
-out/
-CMakeUserPresets.json
-tmp
 
-# heavy third-party installers (not versioned, see installer/redist/README.md)
-installer/redist/*.exe
-installer/dev-sdk/*
-!installer/dev-sdk/README.md
+# sub-installers (too big, see installer/README.md)
+installer/*.exe
 
-# old layout / local links
-dependencias
-external
-nimble-qt*
-*.stash
+# editors / tools
+.vs/
+.vscode/
+*.user
+__pycache__/
+*.log

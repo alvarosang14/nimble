@@ -7,16 +7,6 @@
 #include <QCoreApplication>
 #include <QDir>
 
-//When Qt is linked statically the platform plugin is not loaded from disk:
-//it has to be registered at compile time (CMake defines these macros).
-#ifdef NIMBLE_QT_STATIC
-#include <QtPlugin>
-Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin)
-#ifdef NIMBLE_QT_STYLE_PLUGIN
-Q_IMPORT_PLUGIN(NIMBLE_QT_STYLE_PLUGIN)
-#endif
-#endif
-
 //Include the user-defined needed files
 #include "MainWindow.h"
 
