@@ -1,5 +1,8 @@
-#define AppVersion "1.0.0"
-#define TouchDriver "Touch_Device_Driver_2023.10.11.exe"
+#define AppVersion   "1.0.0"
+#define VCRedist     "VC_redist.x64.exe"
+#define IrisbondHiru "Irisbond Hiru Setup 1.0.5_en.exe"
+#define IrisbondDuo  "Irisbond Setup 1.0.1_en.exe"
+#define TouchDriver  "Touch_Device_Driver_2023.10.11.exe"
 
 [Setup]
 AppId={{6F1B7C1E-2B7A-4C55-9E7E-6A3C0D5B9E11}
@@ -29,13 +32,10 @@ Name: "touchdriver"; Description: "Instalar Touch Device Driver (háptico 3D Sys
 
 [Files]
 Source: "..\build\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
-Source: "Irisbond Hiru Setup 1.0.5_en.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
-Source: "Irisbond Setup 1.0.1_en.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
+Source: "{#VCRedist}"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "{#IrisbondHiru}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
+Source: "{#IrisbondDuo}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
 Source: "{#TouchDriver}"; DestDir: "{app}\Install"; Flags: ignoreversion
-
-[Dirs]
-Name: "{userdocs}\Nimble"
 
 [Icons]
 Name: "{group}\Nimble"; Filename: "{app}\Nimble.exe"; WorkingDir: "{app}"
@@ -44,11 +44,11 @@ Name: "{group}\{cm:UninstallProgram,Nimble}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Nimble"; Filename: "{app}\Nimble.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{tmp}\VC_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Instalando Visual C++ Redistributable..."
-Filename: "{tmp}\Irisbond Hiru Setup 1.0.5_en.exe"; Parameters: "/S"; StatusMsg: "Instalando Irisbond Hiru..."; Tasks: irisbond
-Filename: "{tmp}\Irisbond Setup 1.0.1_en.exe"; Parameters: "/S"; StatusMsg: "Instalando Irisbond..."; Tasks: irisbond
+Filename: "{tmp}\{#VCRedist}"; Parameters: "/install /quiet /norestart"; StatusMsg: "Instalando Visual C++ Redistributable..."
+Filename: "{tmp}\{#IrisbondHiru}"; Parameters: "/S"; StatusMsg: "Instalando Irisbond Hiru..."; Tasks: irisbond
+Filename: "{tmp}\{#IrisbondDuo}"; Parameters: "/S"; StatusMsg: "Instalando Irisbond..."; Tasks: irisbond
 Filename: "{app}\Install\{#TouchDriver}"; StatusMsg: "Instalando Touch Device Driver..."; Tasks: touchdriver
-Filename: "{app}\Nimble.exe"; Description: "{cm:LaunchProgram,Nimble}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Nimble.exe"; Description: "{cm:LaunchProgram,Nimble}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function IrisbondInstalled: Boolean;
