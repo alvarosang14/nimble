@@ -44,8 +44,11 @@ function Build {
 }
 
 function Installer {
+    Invoke-WebRequest -Uri "https://learn.microsoft.com/es-es/cpp/windows/latest-supported-vc-redist?view=msvc-180#latest-supported-redistributable-version" -OutFile "third_party\drivers\vc_redist.x64.exe"
+    Invoke-WebRequest -Uri "https://s3.amazonaws.com/dl.3dsystems.com/binaries/Sensable/driver/Touch_Device_Driver_2023.10.11.exe" -OutFile "third_party\drivers\3d_touch_driver.exe"
+    
     $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-    Exec $iscc third-party\installers\nimble.iss
+    Exec $iscc scripts\nimble.iss
     Write-Host "Instalador creado en build\out" -ForegroundColor Green
 }
 
