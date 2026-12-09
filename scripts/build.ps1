@@ -45,7 +45,7 @@ function Build {
 
 function Installer {
     $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-    Exec $iscc installer\nimble.iss
+    Exec $iscc third-party\installers\nimble.iss
     Write-Host "Instalador creado en build\out" -ForegroundColor Green
 }
 

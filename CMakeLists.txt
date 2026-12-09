@@ -15,14 +15,13 @@ find_program(WINDEPLOYQT windeployqt HINTS ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(TP ${CMAKE_SOURCE_DIR}/third_party)
 file(GLOB SDK_DLLS ${TP}/h3d/bin/*.dll ${TP}/irisbond/bin/*.dll)
 
-# --- Ejecutable ---------------------------------------------------------------
+# --- Executable ---------------------------------------------------------------
 file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.c inc/*.h)
 
 add_executable(nimble ${SOURCES} resources/nimble.rc)
 set_target_properties(nimble PROPERTIES OUTPUT_NAME Nimble WIN32_EXECUTABLE ON)
 
 target_include_directories(nimble PRIVATE
-    inc
     ${TP}/h3d/include
     ${TP}/h3d/include/pthread
     ${TP}/irisbond/include)
@@ -47,5 +46,5 @@ target_link_libraries(nimble PRIVATE
 # --- Install (build\dist, lo que empaqueta el instalador) ----------------------
 install(TARGETS nimble RUNTIME DESTINATION .)
 install(FILES ${SDK_DLLS} resources/nimbleLogo.ico DESTINATION .)
-install(DIRECTORY patterns/ DESTINATION patterns)
+install(DIRECTORY resources/patterns/ DESTINATION patterns)
 install(CODE "execute_process(COMMAND \"${WINDEPLOYQT}\" --release --no-translations \"\${CMAKE_INSTALL_PREFIX}/Nimble.exe\")")
