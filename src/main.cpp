@@ -8,9 +8,9 @@
 #include <QDir>
 
 //Include the user-defined needed files
-#include "MainWindow.h"
+#include "window/MainWindow.h"
 
-#include "UDPSender.h"
+#include "udp/UDPSender.h"
 
 //Main function
 int main(int argc, char **argv)
