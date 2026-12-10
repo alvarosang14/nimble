@@ -2,7 +2,6 @@
 build/
 CMakeUserPresets.json
 
-# sub-installers (too big, see installer/README.md)
 installer/*.exe
 !installer/Iris*.exe
 

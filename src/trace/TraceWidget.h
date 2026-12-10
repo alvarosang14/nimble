@@ -4,7 +4,7 @@
 #include <QWidget>
 #include <QPoint>
 #include <vector>
-#include "HapticTraceData.h"
+#include "haptic/HapticTraceData.h"
 
 class TraceWidget : public QWidget
 {

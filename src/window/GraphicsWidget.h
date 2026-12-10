@@ -8,9 +8,9 @@
 #include <QElapsedTimer>
 
 
-#include "HapticEnvironment.h"
-#include "HapticTraceData.h"
-#include "IrisHiruEnvironment.h"
+#include "haptic/HapticEnvironment.h"
+#include "haptic/HapticTraceData.h"
+#include "iris/IrisHiruEnvironment.h"
 
 class MainWindow;
 

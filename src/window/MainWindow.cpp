@@ -27,11 +27,11 @@
 //Include the user-defined needed files
 #include "MainWindow.h"
 #include "PatternFilters.h"
-#include "tinysplinecpp.h"
-#include "BSplineSolverFunctions.h"
+#include "line/tinysplinecpp.h"
+#include "correlation/BSplineSolverFunctions.h"
 //UDP Connection Receiver for the exoskeleton
-#include "UDPReceiver.h"
-#include "UDPSender.h"
+#include "udp/UDPReceiver.h"
+#include "udp/UDPSender.h"
 
 #include "GraphicsWidget.h"
 

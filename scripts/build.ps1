@@ -43,10 +43,20 @@ function Build {
     Exec cmake --install build --config Release
 }
 
+# Sub-instaladores que se descargan solos en installer\ (los de Irisbond ya están en git)
+$Downloads = @{
+    "VC_redist.x64.exe"                  = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    "Touch_Device_Driver_2023.10.11.exe" = "https://s3.amazonaws.com/dl.3dsystems.com/binaries/Sensable/driver/Touch_Device_Driver_2023.10.11.exe"
+}
+
 function Installer {
-    Invoke-WebRequest -Uri "https://learn.microsoft.com/es-es/cpp/windows/latest-supported-vc-redist?view=msvc-180#latest-supported-redistributable-version" -OutFile "third_party\drivers\vc_redist.x64.exe"
-    Invoke-WebRequest -Uri "https://s3.amazonaws.com/dl.3dsystems.com/binaries/Sensable/driver/Touch_Device_Driver_2023.10.11.exe" -OutFile "third_party\drivers\3d_touch_driver.exe"
-    
+    foreach ($name in $Downloads.Keys) {
+        $out = "installer\$name"
+        if (Test-Path $out) { continue }
+        Write-Host "Descargando $name..."
+        Invoke-WebRequest -Uri $Downloads[$name] -OutFile $out -UseBasicParsing
+    }
+
     $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
     Exec $iscc scripts\nimble.iss
     Write-Host "Instalador creado en build\out" -ForegroundColor Green

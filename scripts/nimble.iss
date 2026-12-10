@@ -3,6 +3,7 @@
 #define IrisbondHiru "Irisbond Hiru Setup 1.0.5_en.exe"
 #define IrisbondDuo  "Irisbond Setup 1.0.1_en.exe"
 #define TouchDriver  "Touch_Device_Driver_2023.10.11.exe"
+#define Deps         "..\installer"
 
 [Setup]
 AppId={{6F1B7C1E-2B7A-4C55-9E7E-6A3C0D5B9E11}
@@ -32,10 +33,10 @@ Name: "touchdriver"; Description: "Instalar Touch Device Driver (háptico 3D Sys
 
 [Files]
 Source: "..\build\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#VCRedist}"; DestDir: "{tmp}"; Flags: deleteafterinstall
-Source: "{#IrisbondHiru}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
-Source: "{#IrisbondDuo}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
-Source: "{#TouchDriver}"; DestDir: "{app}\Install"; Flags: ignoreversion
+Source: "{#Deps}\{#VCRedist}"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "{#Deps}\{#IrisbondHiru}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
+Source: "{#Deps}\{#IrisbondDuo}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Tasks: irisbond
+Source: "{#Deps}\{#TouchDriver}"; DestDir: "{app}\Install"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Nimble"; Filename: "{app}\Nimble.exe"; WorkingDir: "{app}"

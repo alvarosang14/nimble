@@ -17,25 +17,25 @@
 #include <opencv2/opencv.hpp>
 
 #include "GraphicsWidget.h"
-#include "TraceWidget.h"
-#include "SmoothPathWidget.h"
-#include "HapticEnvironment.h"
-#include "HapticButtonEvent.h"
-#include "HapticTraceData.h"
-#include "Correlation.h"
-#include "UDPSender.h"
+#include "trace/TraceWidget.h"
+#include "line/SmoothPathWidget.h"
+#include "haptic/HapticEnvironment.h"
+#include "haptic/HapticButtonEvent.h"
+#include "haptic/HapticTraceData.h"
+#include "correlation/Correlation.h"
+#include "udp/UDPSender.h"
 // AGREGADO
-#include "IrisHiruEnvironment.h"
-#include "GazeTraceData.h"
-#include "GazeTraceWidget.h"
+#include "iris/IrisHiruEnvironment.h"
+#include "trace/GazeTraceData.h"
+#include "trace/GazeTraceWidget.h"
 //Exo Data
-#include "SensorData.h"
+#include "sensor/SensorData.h"
 //Force Sensor Data
-#include "ForceSensorData.h"
+#include "sensor/ForceSensorData.h"
 
 #if 0
   #include "MyGazeEnvironment.h"
-  #include "GazeTraceWidget.h"
+  #include "trace/GazeTraceWidget.h"
 #endif
 
 struct PatternInfo

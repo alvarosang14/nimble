@@ -2,7 +2,7 @@
 #define BSPLINE_SOLVER_FUNCTIONS
 
 #include <vector>
-#include "tinysplinecpp.h"
+#include "line/tinysplinecpp.h"
 
 struct SmoothMeasConstraintData
 {

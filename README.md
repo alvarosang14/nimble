@@ -26,4 +26,4 @@ Doble clic en `build.bat` (programa + instalador), o:
 
 Opciones: `-Clean` (borra `build\` y recompila desde cero).
 
-Para el instalador, copia antes a `installer\` los [sub-instaladores](installer/README.md) (no están en git).
+Con `-Installer`, `VC_redist.x64.exe` y el Touch Device Driver se descargan solos en `installer\` (si no están ya); los instaladores de Irisbond van en git.

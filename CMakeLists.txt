@@ -16,12 +16,13 @@ set(TP ${CMAKE_SOURCE_DIR}/third_party)
 file(GLOB SDK_DLLS ${TP}/h3d/bin/*.dll ${TP}/irisbond/bin/*.dll)
 
 # --- Executable ---------------------------------------------------------------
-file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.c inc/*.h)
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.c src/*.h)
 
 add_executable(nimble ${SOURCES} resources/nimble.rc)
 set_target_properties(nimble PROPERTIES OUTPUT_NAME Nimble WIN32_EXECUTABLE ON)
 
 target_include_directories(nimble PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
     ${TP}/h3d/include
     ${TP}/h3d/include/pthread
     ${TP}/irisbond/include)
