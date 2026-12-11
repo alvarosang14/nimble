@@ -15,6 +15,18 @@ find_program(WINDEPLOYQT windeployqt HINTS ${QT6_INSTALL_PREFIX}/bin REQUIRED)
 set(TP ${CMAKE_SOURCE_DIR}/third_party)
 file(GLOB SDK_DLLS ${TP}/h3d/bin/*.dll ${TP}/irisbond/bin/*.dll)
 
+# Hay que instalar el sdk para desarrollo
+find_file(HD_DLL hd.dll NO_DEFAULT_PATH PATHS
+    "$ENV{OH_SDK_BASE}/lib/x64/Release"
+    "$ENV{OH_SDK_BASE}/utilities/lib/x64/Release"
+    "C:/Program Files/3D Systems/Touch Device Drivers/OpenHaptics_Demos/HapticDemo/HapticDemo_Data/Plugins/x86_64")
+if(HD_DLL)
+    message(STATUS "hd.dll: ${HD_DLL}")
+    list(APPEND SDK_DLLS ${HD_DLL})
+else()
+    message(WARNING "No se encontró hd.dll: instala el Touch Device Driver o Nimble no detectará el háptico")
+endif()
+
 # --- Executable ---------------------------------------------------------------
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.c src/*.h)
 
